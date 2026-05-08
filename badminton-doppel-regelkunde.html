@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Badminton Doppel - Punkte zählen und Aufschlag</title>
+  <style>
+    :root{
+      --ink:#172033;--muted:#667085;--line:#d8e1ea;--paper:#fff;--bg:#eef3f6;
+      --blue:#147da5;--blue-dark:#0c5f7f;--blue-soft:#e8f6fb;
+      --green:#159947;--green-soft:#ecfdf3;--red:#c93434;--red-soft:#fff1f2;
+      --yellow:#fff7bf;--court:#bff4c1;--court2:#fff99d;--orange:#f08c2e;
+      --hint:#fff8e7;--hint-line:#f4c66e;--shadow:0 10px 28px rgba(31,41,55,.08)
+    }
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:Arial,"Helvetica Neue",sans-serif;background:var(--bg);color:var(--ink);line-height:1.48}
+    .page{max-width:1120px;margin:0 auto;padding:24px 18px 44px}
+    .book-head{display:flex;align-items:center;gap:14px;margin-bottom:14px;color:#667085;font-weight:700}
+    .chapter-no{font-size:18px}.chapter-title{font-size:20px}
+    .spread{display:grid;grid-template-columns:1.05fr .95fr;gap:18px}
+    .sheet{background:var(--paper);border:1px solid var(--line);box-shadow:var(--shadow);min-height:780px}
+    .left{padding:0}.right{padding:18px 18px 22px}
+    .intro{display:grid;grid-template-columns:1fr 360px;gap:18px;background:#fff4d6;border-top:3px solid #f5c66d;border-bottom:3px solid #f5c66d;padding:18px}
+    h1{font-size:24px;margin-bottom:8px;color:#153044;letter-spacing:0}
+    h2{font-size:18px;color:#4b5563}
+    h3{font-size:16px;margin-bottom:8px;color:#155f80}
+    p,li{font-size:14px}
+    ul{padding-left:20px;margin:8px 0}
+    .image-stack{display:grid;gap:10px}
+    .image-stack img{display:block;width:100%;height:auto;border:1px solid #9ca3af;background:white}
+    svg{max-width:100%;height:auto;display:block}
+    .legend{display:grid;grid-template-columns:18px 1fr;gap:5px 8px;margin-top:8px;font-size:13px;align-items:center}
+    .swatch{width:18px;height:13px;border-radius:2px}.sw-orange{background:#d79b5c}.sw-yellow{background:#d2d19b}.sw-pink{background:#b455b8}.sw-mag{background:#d454d8}
+    .textblock{padding:18px;font-size:14px}
+    .info-box{border:3px solid var(--blue);background:#f4fbfe;margin:14px 18px;padding:14px 16px;font-size:14px}
+    .info-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:10px}
+    .mini-card{background:white;border:1px solid #cce7f1;border-radius:4px;padding:10px}
+    .mini-card strong{display:block;color:#0f5f7c;margin-bottom:3px}
+    .example{border-left:7px solid var(--orange);margin:14px 18px;padding:0 0 0 10px;font-size:14px}
+    .rule-list li{margin-bottom:7px}
+    table{width:100%;border-collapse:collapse;margin-top:10px;background:white;font-size:13px}
+    th,td{border:1px solid #9ca3af;padding:7px;vertical-align:top;text-align:left}
+    th{background:#f1f5f9;color:#334155}
+    .court-mini{width:88px;height:88px;border:2px solid #111;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;margin:auto;font-weight:700;font-size:20px}
+    .court-mini span{display:flex;align-items:center;justify-content:center;border:1px solid #111}
+    .top{background:#c9ffc9}.bottom{background:#fffb9d}
+    .tasks-title{display:flex;align-items:center;justify-content:space-between;border-bottom:3px solid var(--blue);padding-bottom:6px;margin-bottom:12px}
+    .small-note{font-size:12px;color:var(--muted)}
+    .blue-band{background:var(--blue-soft);border-top:3px solid var(--blue);padding:6px 8px;font-size:13px;font-weight:700;color:var(--blue-dark);margin:14px 0 8px}
+    .task{border-bottom:1px solid var(--line);padding:13px 0}
+    .task.done{background:linear-gradient(90deg,var(--green-soft),transparent);padding-left:8px;border-left:4px solid var(--green)}
+    .task-row{display:grid;grid-template-columns:34px 1fr;gap:8px}
+    .num{width:24px;height:24px;border-radius:50%;background:#e5e7eb;color:#555;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;margin-top:1px}
+    .task h3{font-size:14px;margin-bottom:4px;color:#1f2937}
+    .answer-row{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin:8px 0}
+    label{font-weight:700;font-size:14px}
+    input,select{font:inherit;border:1.8px solid #cbd5e1;border-radius:4px;padding:6px 7px;background:white}
+    input{width:92px;text-align:center}
+    input.correct,select.correct{border-color:var(--green);background:var(--green-soft)}
+    input.wrong,select.wrong{border-color:var(--red);background:var(--red-soft)}
+    button{font:inherit;font-weight:700;border:0;border-radius:4px;padding:7px 10px;cursor:pointer}
+    .check{background:var(--blue);color:white}.check:hover{background:var(--blue-dark)}
+    .hint-btn{background:#fff1c7;color:#8a5700;border:1px solid var(--hint-line)}
+    .choice-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:9px 0}
+    .choice{background:white;border:1.8px solid #cbd5e1;text-align:left;color:#172033}
+    .choice.selected{border-color:var(--blue);background:var(--blue-soft);color:var(--blue-dark)}
+    .feedback,.hint,.solution{display:none;margin-top:8px;padding:8px 10px;border-radius:4px;font-size:13px}
+    .feedback.visible,.hint.visible,.solution.visible{display:block}
+    .feedback.success{background:var(--green-soft);border:1px solid #86efac;color:#166534}
+    .feedback.error{background:var(--red-soft);border:1px solid #fca5a5;color:#991b1b}
+    .hint{background:var(--hint);border:1px solid var(--hint-line);color:#7c4a03}
+    .solution{background:#eff6ff;border:1px solid #93c5fd;color:#1e3a8a}
+    .scorer{border:2px solid var(--blue);background:#f8fdff;border-radius:5px;padding:12px;margin-top:10px}
+    .score{font-size:34px;font-weight:800;text-align:center;color:#0f5f7c;margin:4px 0 8px}
+    .score-buttons{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .score-buttons button{background:#145f7f;color:white}
+    .reset{margin-top:8px;background:#e5e7eb;color:#374151;width:100%}
+    .callout{background:#fff8e7;border:1px solid var(--hint-line);border-radius:4px;padding:10px;margin-top:10px}
+    @media(max-width:930px){.spread,.intro{grid-template-columns:1fr}.sheet{min-height:auto}.info-grid,.choice-grid{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+<main class="page">
+  <div class="book-head"><span class="chapter-no">Sport</span><span class="chapter-title">Badminton Doppel: Punkte zählen und Aufschlag verstehen</span></div>
+  <div class="spread">
+    <section class="sheet left">
+      <div class="intro">
+        <div>
+          <h1>Regelkunde Doppelspiel</h1>
+          <p>Nach dieser Seite solltet ihr im Doppel den Spielstand richtig ansagen können, das passende Aufschlagfeld bestimmen und erklären können, wann die Partner ihre Position wechseln müssen.</p>
+          <p style="margin-top:10px"><strong>Kernfrage:</strong> Wer schlägt bei welchem Spielstand von welcher Seite auf?</p>
+        </div>
+        <div class="image-stack">
+          <img src="https://www.sportflato.de/media/89/68/44/1696499145/doppel-aufschlag-annahme.jpg?ts=1696499145" alt="Doppel-Aufschlag und Doppel-Annahme im Badminton">
+          <img src="https://www.sportflato.de/media/3d/53/bb/1696247403/einzel-vs-doppel-spielfeld.webp?ts=1696440990" alt="Vergleich von Einzel- und Doppel-Spielfeld im Badminton">
+        </div>
+      </div>
+
+      <div class="textblock">
+        <p>Im Badminton wird im Doppel nach Rallypoint-System gezählt: <strong>Jeder Ballwechsel bringt einen Punkt</strong>. Wer den Ballwechsel gewinnt, erhält den nächsten Punkt. Entscheidend für den Aufschlag ist der Punktestand der aufschlagenden Partei.</p>
+      </div>
+
+      <div class="info-box">
+        <h3>Die vier wichtigsten Regeln</h3>
+        <ul class="rule-list">
+          <li><strong>Gerader eigener Punktestand:</strong> Aufschlag von rechts.</li>
+          <li><strong>Ungerader eigener Punktestand:</strong> Aufschlag von links.</li>
+          <li><strong>Gewinnt die aufschlagende Partei den Ballwechsel,</strong> behält sie das Aufschlagrecht. Der Aufschläger wechselt mit seinem Partner die Seite.</li>
+          <li><strong>Gewinnt die rückschlagende Partei den Ballwechsel,</strong> bekommt sie Punkt und Aufschlagrecht. Niemand wechselt die Position.</li>
+        </ul>
+        <div class="info-grid">
+          <div class="mini-card"><strong>0 : 0</strong>Der erste Aufschlag kommt immer aus dem rechten Aufschlagfeld.</div>
+          <div class="mini-card"><strong>Ansage</strong>Zuerst wird der eigene Punktestand genannt, dann der gegnerische.</div>
+        </div>
+      </div>
+
+      <div class="example">
+        <h3>Beispielablauf im Doppel</h3>
+        <table>
+          <tr><th>Spielstand</th><th>Position</th><th>Service</th><th>Gewinner</th></tr>
+          <tr>
+            <td>0 : 0</td>
+            <td><div class="court-mini"><span class="top">C</span><span class="top">D</span><span class="bottom">B</span><span class="bottom">A</span></div></td>
+            <td>A schlägt von rechts auf C auf.</td><td>A &amp; B</td>
+          </tr>
+          <tr>
+            <td>1 : 0</td>
+            <td><div class="court-mini"><span class="top">C</span><span class="top">D</span><span class="bottom">A</span><span class="bottom">B</span></div></td>
+            <td>A schlägt von links auf D auf.</td><td>C &amp; D</td>
+          </tr>
+          <tr>
+            <td>1 : 1</td>
+            <td><div class="court-mini"><span class="top">C</span><span class="top">D</span><span class="bottom">A</span><span class="bottom">B</span></div></td>
+            <td>D schlägt von links auf A auf.</td><td>A &amp; B</td>
+          </tr>
+          <tr>
+            <td>2 : 1</td>
+            <td><div class="court-mini"><span class="top">C</span><span class="top">D</span><span class="bottom">A</span><span class="bottom">B</span></div></td>
+            <td>B schlägt von rechts auf C auf.</td><td>C &amp; D</td>
+          </tr>
+          <tr>
+            <td>2 : 2</td>
+            <td><div class="court-mini"><span class="top">C</span><span class="top">D</span><span class="bottom">A</span><span class="bottom">B</span></div></td>
+            <td>C schlägt von rechts auf B auf.</td><td>C &amp; D</td>
+          </tr>
+        </table>
+      </div>
+    </section>
+
+    <section class="sheet right">
+      <div class="tasks-title"><h2>Aufgaben</h2><span class="small-note">Regel anwenden</span></div>
+      <div class="blue-band">Schnell-Check</div>
+      <div id="tasks"></div>
+
+      <div class="blue-band">Mini-Zähler zum Üben</div>
+      <div class="scorer">
+        <p>Start: A &amp; B gegen C &amp; D. A beginnt rechts. Klicke, wer den Ballwechsel gewinnt.</p>
+        <div class="score" id="score">0 : 0</div>
+        <p id="serveText"><strong>Aufschlag:</strong> A von rechts auf C.</p>
+        <div class="score-buttons">
+          <button onclick="point('AB')">Punkt A &amp; B</button>
+          <button onclick="point('CD')">Punkt C &amp; D</button>
+        </div>
+        <button class="reset" onclick="resetGame()">Zurücksetzen</button>
+        <div class="callout" id="note">Merke: Nur wenn die aufschlagende Partei punktet, wechseln die Partner ihre Seiten.</div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script>
+const tasks=[
+  {
+    title:"Aufschlagfeld bestimmen",
+    text:"A & B haben Aufschlag und führen 6 : 4. Von welchem Feld wird aufgeschlagen?",
+    type:"select",
+    id:"t0",
+    answer:"rechts",
+    options:["","rechts","links"],
+    hint:"Der eigene Punktestand der aufschlagenden Partei ist 6. Gerade Zahlen bedeuten rechts.",
+    solution:"Bei 6 : 4 schlägt A & B von rechts auf."
+  },
+  {
+    title:"Punktgewinn Rückschläger",
+    text:"A & B schlagen auf. C & D gewinnen den Ballwechsel. Was passiert?",
+    type:"choice",
+    id:"t1",
+    answer:"aufschlagwechsel",
+    choices:[
+      ["wechseln","A & B wechseln die Seite und schlagen weiter auf."],
+      ["aufschlagwechsel","C & D bekommen Punkt und Aufschlagrecht. Niemand wechselt."],
+      ["keinpunkt","Es gibt nur Aufschlagwechsel, aber keinen Punkt."]
+    ],
+    hint:"Im Rallypoint-System gibt jeder Ballwechsel einen Punkt.",
+    solution:"C & D erhalten Punkt und Aufschlagrecht. Die Positionen bleiben stehen."
+  },
+  {
+    title:"Gerade oder ungerade",
+    text:"C & D haben Aufschlag und ihr eigener Punktestand ist 9. Von welcher Seite?",
+    type:"select",
+    id:"t2",
+    answer:"links",
+    options:["","rechts","links"],
+    hint:"9 ist ungerade.",
+    solution:"Bei ungeradem eigenem Punktestand wird von links aufgeschlagen."
+  },
+  {
+    title:"Positionswechsel erkennen",
+    text:"A & B schlagen bei 10 : 9 auf und gewinnen den Ballwechsel. Wer wechselt die Seite?",
+    type:"choice",
+    id:"t3",
+    answer:"ab",
+    choices:[
+      ["alle","Alle vier Spieler wechseln."],
+      ["ab","Nur A & B wechseln die Seite."],
+      ["niemand","Niemand wechselt die Seite."]
+    ],
+    hint:"Nur die aufschlagende Partei wechselt, wenn sie nach eigenem Aufschlag punktet.",
+    solution:"A & B wechseln die Seite und schlagen beim neuen Stand 11 : 9 weiter auf."
+  }
+];
+
+const selected={};
+function renderTasks(){
+  document.getElementById("tasks").innerHTML=tasks.map((t,i)=>{
+    const input=t.type==="select"
+      ? `<select id="${t.id}">${t.options.map(o=>`<option value="${o}">${o?o:"auswählen"}</option>`).join("")}</select>`
+      : `<div class="choice-grid">${t.choices.map(c=>`<button class="choice" onclick="choose('${t.id}','${c[0]}',this)">${c[1]}</button>`).join("")}</div>`;
+    return `<article class="task" id="task${i}"><div class="task-row"><div class="num">${i+1}</div><div><h3>${t.title}</h3><p>${t.text}</p><div class="answer-row">${input}</div><div class="feedback" id="fb${i}"></div><div class="hint" id="hint${i}"><strong>Tipp:</strong> ${t.hint}</div><div class="solution" id="sol${i}"><strong>Lösung:</strong> ${t.solution}</div><button class="check" onclick="check(${i})">Prüfen</button> <button class="hint-btn" onclick="showHint(${i})">Tipp</button></div></div></article>`;
+  }).join("");
+}
+function choose(id,value,btn){
+  selected[id]=value;
+  btn.parentElement.querySelectorAll(".choice").forEach(b=>b.classList.remove("selected"));
+  btn.classList.add("selected");
+}
+function showHint(i){document.getElementById("hint"+i).classList.add("visible")}
+function check(i){
+  const t=tasks[i];
+  const val=t.type==="select"?document.getElementById(t.id).value:selected[t.id];
+  const good=val===t.answer;
+  const fb=document.getElementById("fb"+i);
+  fb.textContent=good?"Richtig. Die Regel wurde passend angewendet.":"Noch nicht richtig. Lies den Tipp und prüfe, welcher Punktestand zählt.";
+  fb.className="feedback visible "+(good?"success":"error");
+  document.getElementById("sol"+i).classList.toggle("visible",!good);
+  document.getElementById("task"+i).classList.toggle("done",good);
+  if(t.type==="select"){
+    const el=document.getElementById(t.id);
+    el.classList.toggle("correct",good);el.classList.toggle("wrong",!good);
+  }
+}
+
+let game;
+function resetGame(){
+  game={
+    score:{AB:0,CD:0},
+    serverTeam:"AB",
+    positions:{AB:{left:"B",right:"A"},CD:{left:"C",right:"D"}},
+    server:"A"
+  };
+  updateServe("Start: A beginnt rechts.");
+}
+function serviceSide(team){return game.score[team]%2===0?"rechts":"links"}
+function visualSide(team){
+  const even=game.score[team]%2===0;
+  if(team==="AB") return even?"right":"left";
+  return even?"left":"right";
+}
+function receiverFor(serverTeam,visual){
+  const other=serverTeam==="AB"?"CD":"AB";
+  const targetVisual=visual==="right"?"left":"right";
+  return game.positions[other][targetVisual];
+}
+function point(team){
+  const oldServerTeam=game.serverTeam;
+  game.score[team]++;
+  if(team===oldServerTeam){
+    const p=game.positions[team];
+    const temp=p.left;p.left=p.right;p.right=temp;
+    game.server=p[visualSide(team)];
+    updateServe(`${teamLabel(team)} punktet nach eigenem Aufschlag: Partner wechseln.`);
+  }else{
+    game.serverTeam=team;
+    game.server=game.positions[team][visualSide(team)];
+    updateServe(`${teamLabel(team)} gewinnt Punkt und Aufschlagrecht. Niemand wechselt.`);
+  }
+}
+function teamLabel(team){return team==="AB"?"A & B":"C & D"}
+function updateServe(message){
+  document.getElementById("score").textContent=`${game.score.AB} : ${game.score.CD}`;
+  const visual=visualSide(game.serverTeam);
+  const sideDe=serviceSide(game.serverTeam);
+  const receiver=receiverFor(game.serverTeam,visual);
+  document.getElementById("serveText").innerHTML=`<strong>Aufschlag:</strong> ${game.server} von ${sideDe} auf ${receiver}.`;
+  document.getElementById("note").textContent=message;
+}
+renderTasks();
+resetGame();
+</script>
+</body>
+</html>
